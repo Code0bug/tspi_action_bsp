@@ -1,0 +1,550 @@
+From 3fa80a0fc41359e90df1a77f2ec60715df46111f Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=88=91=E7=9A=84=E4=BB=A3=E7=A0=81=E6=B2=A1=E9=97=AE?=
+ =?UTF-8?q?=E9=A2=98?= <1733149755@qq.com>
+Date: Tue, 8 Dec 2026 22:44:35 +0800
+Subject: [PATCH] =?UTF-8?q?=E6=B7=BB=E5=8A=A0=20IMU=20IIO=20=E5=AE=9E?=
+ =?UTF-8?q?=E7=8E=B0?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+当前采样间隔最高可达 8kHz，但是依然会丢帧，比如 8kHz 的典型
+间隔应该是 125 us，虽然平均能接近这个值，但是依然有出现间隔
+很长的情况，导致丢帧。
+
+到 16kHz 的时候，就没法达到 16kHz 该有的间隔时间了，其间隔
+近似于 8kHz。
+
+后续可以考虑使用 IMU 的 FIFO 机制来进行优化。
+---
+ arch/arm64/configs/rockchip_linux_defconfig   |   1 +
+ drivers/iio/imu/Kconfig                       |  11 +
+ drivers/iio/imu/my_icm42688p/Makefile         |   2 +-
+ drivers/iio/imu/my_icm42688p/icm42688p.h      |   4 +
+ .../iio/imu/my_icm42688p/icm42688pApp_iio.c   |  99 +++++
+ drivers/iio/imu/my_icm42688p/icm42688p_iio.c  | 343 ++++++++++++++++++
+ 6 files changed, 459 insertions(+), 1 deletion(-)
+ create mode 100644 drivers/iio/imu/my_icm42688p/icm42688pApp_iio.c
+ create mode 100644 drivers/iio/imu/my_icm42688p/icm42688p_iio.c
+
+diff --git a/arch/arm64/configs/rockchip_linux_defconfig b/arch/arm64/configs/rockchip_linux_defconfig
+index c5bb7a887f9f..289edc84f5a6 100755
+--- a/arch/arm64/configs/rockchip_linux_defconfig
++++ b/arch/arm64/configs/rockchip_linux_defconfig
+@@ -498,6 +498,7 @@ CONFIG_ROCKCHIP_SARADC=y
+ CONFIG_SENSORS_ISL29018=y
+ CONFIG_SENSORS_TSL2563=y
+ CONFIG_TSL2583=y
++CONFIG_ICM42688P_IIO=y
+ CONFIG_IIO_SYSFS_TRIGGER=y
+ CONFIG_PWM=y
+ CONFIG_PWM_ROCKCHIP=y
+diff --git a/drivers/iio/imu/Kconfig b/drivers/iio/imu/Kconfig
+index b01aaed03772..4335bac6dcca 100644
+--- a/drivers/iio/imu/Kconfig
++++ b/drivers/iio/imu/Kconfig
+@@ -27,6 +27,17 @@ config ADIS16480
+ 
+ source "drivers/iio/imu/bmi160/Kconfig"
+ 
++config ICM42688P_IIO
++	tristate "InvenSense ICM-42688-P SPI IIO driver"
++	depends on SPI_MASTER
++	select REGMAP_SPI
++	select IIO_BUFFER
++	select IIO_TRIGGERED_BUFFER
++	help
++	  Build the ICM-42688-P accelerometer and gyroscope driver with
++	  data-ready triggered buffering over SPI. The module is named
++	  icm42688p_iio.
++
+ config KMX61
+ 	tristate "Kionix KMX61 6-axis accelerometer and magnetometer"
+ 	depends on I2C
+diff --git a/drivers/iio/imu/my_icm42688p/Makefile b/drivers/iio/imu/my_icm42688p/Makefile
+index ddd5db50500d..feaa6d158911 100755
+--- a/drivers/iio/imu/my_icm42688p/Makefile
++++ b/drivers/iio/imu/my_icm42688p/Makefile
+@@ -1,2 +1,2 @@
+ # obj-y += icm42688p.o 
+-obj-y += icm42688p_asy.o 
++obj-$(CONFIG_ICM42688P_IIO) += icm42688p_iio.o
+diff --git a/drivers/iio/imu/my_icm42688p/icm42688p.h b/drivers/iio/imu/my_icm42688p/icm42688p.h
+index 1af39a78ccb3..0ff10c916e58 100755
+--- a/drivers/iio/imu/my_icm42688p/icm42688p.h
++++ b/drivers/iio/imu/my_icm42688p/icm42688p.h
+@@ -137,6 +137,8 @@
+ #define GFS_31_25DPS  0x06
+ #define GFS_15_125DPS 0x07
+ 
++#define AODR_32000Hz  0x01
++#define AODR_16000Hz  0x02
+ #define AODR_8000Hz   0x03
+ #define AODR_4000Hz   0x04
+ #define AODR_2000Hz   0x05
+@@ -151,6 +153,8 @@
+ #define AODR_1_5625Hz 0x0E
+ #define AODR_500Hz    0x0F
+ 
++#define GODR_32000Hz 0x01
++#define GODR_16000Hz 0x02
+ #define GODR_8000Hz  0x03
+ #define GODR_4000Hz  0x04
+ #define GODR_2000Hz  0x05
+diff --git a/drivers/iio/imu/my_icm42688p/icm42688pApp_iio.c b/drivers/iio/imu/my_icm42688p/icm42688pApp_iio.c
+new file mode 100644
+index 000000000000..eb5e273b7dee
+--- /dev/null
++++ b/drivers/iio/imu/my_icm42688p/icm42688pApp_iio.c
+@@ -0,0 +1,99 @@
++#define _POSIX_C_SOURCE 200809L
++
++#include <errno.h>
++#include <fcntl.h>
++#include <inttypes.h>
++#include <signal.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <unistd.h>
++
++#define IIO_DEVICE_NAME  "iio:device0"
++#define IIO_DEV_PATH     "/dev/" IIO_DEVICE_NAME
++#define IIO_SYSFS_DIR    "/sys/bus/iio/devices/" IIO_DEVICE_NAME
++#define AXIS_COUNT       6
++#define TIMESTAMP_OFFSET 16
++#define SCAN_SIZE        (TIMESTAMP_OFFSET + sizeof(int64_t))
++
++static volatile sig_atomic_t stop_requested;
++
++static void request_stop(int signo)
++{
++	(void)signo;
++	stop_requested = 1;
++}
++
++static int enable_iio_buffer(void)
++{
++	return system("d=" IIO_SYSFS_DIR "\n"
++		      "for ch in in_accel_x in_accel_y in_accel_z "
++		      "in_anglvel_x in_anglvel_y in_anglvel_z in_timestamp; do\n"
++		      "    echo 1 > \"$d/scan_elements/${ch}_en\"\n"
++		      "done\n"
++		      "echo 1 > \"$d/buffer/enable\"\n");
++}
++
++int main(void)
++{
++	struct sigaction action = { .sa_handler = request_stop };
++	unsigned char scan[SCAN_SIZE];
++	int status = 0;
++	int fd;
++
++	sigemptyset(&action.sa_mask);
++	if (sigaction(SIGINT, &action, NULL) < 0 ||
++	    sigaction(SIGTERM, &action, NULL) < 0) {
++		perror("sigaction");
++		return 1;
++	}
++
++	fd = open(IIO_DEV_PATH, O_RDONLY);
++	if (fd < 0) {
++		perror(IIO_DEV_PATH);
++		return 1;
++	}
++
++	if (enable_iio_buffer() != 0) {
++		close(fd);
++		return 1;
++	}
++
++	puts("ax,ay,az,gx,gy,gz,timestamp_ns");
++	while (!stop_requested) {
++		int64_t timestamp;
++		ssize_t len;
++		int axis;
++
++		len = read(fd, scan, sizeof(scan));
++		if (len < 0) {
++			if (errno == EINTR)
++				continue;
++			perror("read");
++			status = 1;
++			break;
++		}
++		if (len == 0)
++			break;
++		if (len != (ssize_t)sizeof(scan)) {
++			fprintf(stderr, "Expected %zu bytes per scan, got %zd\n",
++				sizeof(scan), len);
++			status = 1;
++			break;
++		}
++
++		/* 六轴按大端存储。时间戳按本机字节序存储并对齐到 8 字节。 */
++		memcpy(&timestamp, scan + TIMESTAMP_OFFSET, sizeof(timestamp));
++		for (axis = 0; axis < AXIS_COUNT; axis++) {
++			int16_t value = (scan[axis * 2] << 8) | scan[axis * 2 + 1];
++
++			printf("%" PRId16 ",", value);
++		}
++		printf("%" PRId64 "\n", timestamp);
++	}
++
++	if (system("echo 0 > " IIO_SYSFS_DIR "/buffer/enable") != 0)
++		status = 1;
++	close(fd);
++	return status;
++}
+diff --git a/drivers/iio/imu/my_icm42688p/icm42688p_iio.c b/drivers/iio/imu/my_icm42688p/icm42688p_iio.c
+new file mode 100644
+index 000000000000..c354008c3297
+--- /dev/null
++++ b/drivers/iio/imu/my_icm42688p/icm42688p_iio.c
+@@ -0,0 +1,343 @@
++#include <linux/types.h>
++#include <linux/bitops.h>
++#include <linux/kernel.h>
++#include <linux/delay.h>
++#include <linux/init.h>
++#include <linux/module.h>
++#include <linux/errno.h>
++#include <linux/device.h>
++#include <linux/gpio.h>
++#include <linux/interrupt.h>
++#include <linux/of_gpio.h>
++#include <linux/spi/spi.h>
++#include <linux/of.h>
++#include <linux/regmap.h>
++#include <linux/iio/buffer.h>
++#include <linux/iio/iio.h>
++#include <linux/iio/trigger.h>
++#include <linux/iio/trigger_consumer.h>
++#include <linux/iio/triggered_buffer.h>
++
++#include "icm42688p.h"
++
++#define DEV_NAME                   "icm42688p"
++#define ICM42688P_NUM_AXES         6
++#define ICM42688P_DRDY_INT1_EN     BIT(3)
++
++struct icm42688p_iio_data {
++	struct regmap *regmap;
++};
++
++static const struct regmap_config icm42688p_regmap_config = {
++	.reg_bits = 8,
++	.val_bits = 8,
++	.read_flag_mask = BIT(7),
++	.max_register = ICM42688_REG_BANK_SEL,
++};
++
++#define ICM42688P_AXIS(_type, _axis, _reg, _index) {			\
++	.type = (_type),						\
++	.modified = 1,							\
++	.channel2 = IIO_MOD_ ## _axis,					\
++	.address = (_reg),						\
++	.info_mask_separate = BIT(IIO_CHAN_INFO_RAW),			\
++	.scan_index = (_index),						\
++	.scan_type = {							\
++		.sign = 's',						\
++		.realbits = 16,						\
++		.storagebits = 16,					\
++		.endianness = IIO_BE,					\
++	},								\
++}
++
++static const struct iio_chan_spec icm42688p_channels[] = {
++	ICM42688P_AXIS(IIO_ACCEL, X, ICM42688_ACCEL_DATA_X1, 0),
++	ICM42688P_AXIS(IIO_ACCEL, Y, ICM42688_ACCEL_DATA_Y1, 1),
++	ICM42688P_AXIS(IIO_ACCEL, Z, ICM42688_ACCEL_DATA_Z1, 2),
++	ICM42688P_AXIS(IIO_ANGL_VEL, X, ICM42688_GYRO_DATA_X1, 3),
++	ICM42688P_AXIS(IIO_ANGL_VEL, Y, ICM42688_GYRO_DATA_Y1, 4),
++	ICM42688P_AXIS(IIO_ANGL_VEL, Z, ICM42688_GYRO_DATA_Z1, 5),
++	IIO_CHAN_SOFT_TIMESTAMP(ICM42688P_NUM_AXES),
++};
++
++/* 始终从芯片读取六轴，IIO 核心按用户选择的通道输出数据 */
++static const unsigned long icm42688p_scan_masks[] = {
++	GENMASK(ICM42688P_NUM_AXES - 1, 0),
++	0,
++};
++
++static int icm42688p_read_raw(struct iio_dev *indio_dev,
++			     const struct iio_chan_spec *chan,
++			     int *val, int *val2, long mask)
++{
++	struct icm42688p_iio_data *data = iio_priv(indio_dev);
++	__be16 raw;
++	int ret;
++
++	if (mask != IIO_CHAN_INFO_RAW)
++		return -EINVAL;
++
++	ret = iio_device_claim_direct_mode(indio_dev);
++	if (ret)
++		return ret;
++
++	ret = regmap_bulk_read(data->regmap, chan->address, &raw, sizeof(raw));
++	iio_device_release_direct_mode(indio_dev);
++	if (ret)
++		return ret;
++
++	*val = (s16)be16_to_cpu(raw);
++	return IIO_VAL_INT;
++}
++
++static const struct iio_info icm42688p_info = {
++	.read_raw = icm42688p_read_raw,
++};
++
++static int icm42688p_set_trigger_state(struct iio_trigger *trigger, bool enable)
++{
++	struct icm42688p_iio_data *data = iio_trigger_get_drvdata(trigger);
++
++	return regmap_update_bits(data->regmap, ICM42688_INT_SOURCE0,
++				  ICM42688P_DRDY_INT1_EN,
++				  enable ? ICM42688P_DRDY_INT1_EN : 0);
++}
++
++static const struct iio_trigger_ops icm42688p_trigger_ops = {
++	.set_trigger_state = icm42688p_set_trigger_state,
++	.validate_device = iio_trigger_validate_own_device,
++};
++
++static irqreturn_t icm42688p_trigger_handler(int irq, void *p)
++{
++	struct iio_poll_func *pollfunc = p;
++	struct iio_dev *indio_dev = pollfunc->indio_dev;
++	struct icm42688p_iio_data *data = iio_priv(indio_dev);
++	struct {
++		__be16 axes[ICM42688P_NUM_AXES];
++		s64 timestamp __aligned(8);
++	} scan;
++	int ret;
++
++	memset(&scan, 0, sizeof(scan));
++	ret = regmap_bulk_read(data->regmap, ICM42688_ACCEL_DATA_X1,
++			       scan.axes, sizeof(scan.axes));
++	if (ret) {
++		dev_err_ratelimited(&indio_dev->dev,
++				    "Failed to read motion sample: %d\n", ret);
++	} else {
++		/* 将传感器数据以及对应的时间戳，一起推送到 IIO Buffer 中，供用户空间读取 */
++		iio_push_to_buffers_with_timestamp(indio_dev, &scan,
++						   pollfunc->timestamp);
++	}
++
++	iio_trigger_notify_done(indio_dev->trig);
++	return IRQ_HANDLED;
++}
++
++static int icm42688p_setup_triggered_buffer(struct spi_device *spi,
++					    struct iio_dev *indio_dev)
++{
++	struct device *dev = &spi->dev;
++	struct iio_trigger *trigger;
++	int ret;
++
++	trigger = devm_iio_trigger_alloc(dev, "%s-dev%d", indio_dev->name,
++					  indio_dev->id);
++	if (!trigger)
++		return -ENOMEM;
++
++	trigger->dev.parent = dev;
++	trigger->ops = &icm42688p_trigger_ops;
++	iio_trigger_set_drvdata(trigger, iio_priv(indio_dev));
++
++	/* INT1 低有效，下降沿触发 IIO 采样。 */
++	ret = devm_request_irq(dev, spi->irq, iio_trigger_generic_data_rdy_poll,
++			       IRQF_TRIGGER_FALLING, dev_name(dev), trigger);
++	if (ret)
++		return ret;
++
++	ret = devm_iio_trigger_register(dev, trigger);
++	if (ret)
++		return ret;
++	/*
++	 * iio_pollfunc_store_time IIO 框架提供的默认触发处理函数
++	 * 作用是在 IIO Trigger 触发时，记录当前时间戳，并唤醒后续的中断线程进行数据处理
++	 */
++	ret = devm_iio_triggered_buffer_setup(dev, indio_dev,
++					       iio_pollfunc_store_time,
++					       icm42688p_trigger_handler, NULL);
++	if (ret)
++		return ret;
++
++	return iio_trigger_set_immutable(indio_dev, trigger);
++}
++
++static int icm42688p_reginit(struct device *dev, struct regmap *regmap)
++{
++	static const struct reg_sequence settings[] = {
++		{ ICM42688_INT_CONFIG, 0x02 }, /* 设置 INT1 为推挽、低电平有效 */
++		{ ICM42688_INT_SOURCE0, 0 }, /* 启用缓冲区时再开启数据就绪中断 */
++		{ ICM42688_ACCEL_CONFIG0, (AFS_4G << 5) | AODR_4000Hz },
++		{ ICM42688_GYRO_CONFIG0, (GFS_1000DPS << 5) | GODR_4000Hz },
++		{ ICM42688_APEX_CONFIG0, 0 },
++	};
++	unsigned int whoami;
++	int ret;
++
++	/* 设置 Bank 0 寄存器 */
++	ret = regmap_write(regmap, ICM42688_REG_BANK_SEL, 0);
++	if (ret)
++		return ret;
++
++	/* 软复位传感器 */
++	ret = regmap_write(regmap, ICM42688_DEVICE_CONFIG, BIT(0));
++	if (ret)
++		return ret;
++
++	msleep(1);
++	/* 读取 WHO_AM_I 寄存器 */
++	ret = regmap_read(regmap, ICM42688_WHO_AM_I, &whoami);
++	if (ret)
++		return ret;
++
++	if (whoami != ICM42688_ID) {
++		dev_err(dev, "Unexpected WHO_AM_I value %#x\n", whoami);
++		return -ENODEV;
++	}
++
++	ret = regmap_multi_reg_write(regmap, settings, ARRAY_SIZE(settings));
++	if (ret)
++		return ret;
++
++	/* 高速采样（ODR 大于等于 4 kHz）时使用 8 us 中断脉冲
++	 * 并关闭中断撤销延迟
++	 */
++	ret = regmap_update_bits(regmap, ICM42688_INT_CONFIG1,
++				 GENMASK(6, 4), BIT(6) | BIT(5));
++	if (ret)
++		return ret;
++
++	/* 将加速度计和陀螺仪设为低噪声模式。 */
++	ret = regmap_update_bits(regmap, ICM42688_PWR_MGMT0,
++				 GENMASK(3, 0), GENMASK(3, 0));
++	if (ret)
++		return ret;
++
++	/* Let the gyroscope settle before userspace can request samples. */
++	msleep(60);
++	return 0;
++}
++
++/*
++* @description     : spi驱动的probe函数，当驱动与
++*                    设备匹配以后此函数就会执行
++* @param - spi     : spi设备
++* 
++*/	
++static int icm42688p_probe(struct spi_device *spi)
++{
++	struct device *dev = &spi->dev;
++	struct icm42688p_iio_data *data;
++	struct iio_dev *indio_dev;
++	int irq_gpio;
++	int ret;
++
++	indio_dev = devm_iio_device_alloc(dev, sizeof(*data));
++	if (!indio_dev)
++		return -ENOMEM;
++
++	data = iio_priv(indio_dev);
++	/* 初始化 SPI 设备 */
++	spi->mode = SPI_MODE_3;
++	ret = spi_setup(spi);
++	if (ret)
++		return ret;
++
++	data->regmap = devm_regmap_init_spi(spi, &icm42688p_regmap_config);
++	if (IS_ERR(data->regmap))
++		return PTR_ERR(data->regmap);
++
++	ret = icm42688p_reginit(dev, data->regmap);
++	if (ret)
++		return ret;
++
++	/* 从设备树获取中断 GPIO，并设置为输入模式。 */
++	irq_gpio = of_get_named_gpio(dev->of_node, "interrupt-gpios", 0);
++	if (irq_gpio < 0)
++		return irq_gpio;
++
++	ret = devm_gpio_request_one(dev, irq_gpio, GPIOF_IN, "icm42688p_irq");
++	if (ret)
++		return ret;
++
++	/* 将 GPIO 转换为中断号，与 INT1 的低有效配置匹配。 */
++	spi->irq = gpio_to_irq(irq_gpio);
++	if (spi->irq < 0)
++		return spi->irq;
++
++	indio_dev->name = DEV_NAME;
++	indio_dev->info = &icm42688p_info;
++	indio_dev->modes = INDIO_DIRECT_MODE;
++	indio_dev->channels = icm42688p_channels;
++	indio_dev->num_channels = ARRAY_SIZE(icm42688p_channels);
++	indio_dev->available_scan_masks = icm42688p_scan_masks;
++
++	ret = icm42688p_setup_triggered_buffer(spi, indio_dev);
++	if (ret)
++		return ret;
++
++	return devm_iio_device_register(dev, indio_dev);
++}
++
++/* 传统匹配方式ID列表 */
++static const struct spi_device_id icm42688p_id[] = {
++	{"rockchip,icm42688p", 0},  
++	{}
++};
++
++MODULE_DEVICE_TABLE(spi, icm42688p_id);
++
++/* 设备树匹配列表 */
++static const struct of_device_id icm42688p_of_match[] = {
++	{ .compatible = "rockchip,icm42688p" },
++	{ /* Sentinel */ }
++};
++
++MODULE_DEVICE_TABLE(of, icm42688p_of_match);
++
++/* SPI驱动结构体 */
++static struct spi_driver icm42688p_driver = {
++	.probe = icm42688p_probe,
++	.driver = {
++			.owner = THIS_MODULE,
++		   	.name = "icm42688p",
++		   	.of_match_table = icm42688p_of_match, 
++		   },
++	.id_table = icm42688p_id,
++};
++		   
++/*
++ * @description	: 驱动入口函数
++ * @param 		: 无
++ * @return 		: 无
++ */
++static int __init icm42688p_init(void)
++{
++	return spi_register_driver(&icm42688p_driver);
++}
++
++/*
++ * @description	: 驱动出口函数
++ * @param 		: 无
++ * @return 		: 无
++ */
++static void __exit icm42688p_exit(void)
++{
++	spi_unregister_driver(&icm42688p_driver);
++}
++
++module_init(icm42688p_init);
++module_exit(icm42688p_exit);
++MODULE_LICENSE("GPL");
++MODULE_AUTHOR("lzp");
+-- 
+2.25.1
+
