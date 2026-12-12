@@ -4,7 +4,7 @@
 #
 ################################################################################
 
-TSPI_ACTION_SOURCE_VERSION = 2a2363ad1ca0dba9901f3e93f077be0a9d23a5cc
+TSPI_ACTION_SOURCE_VERSION = da76f608d52291f6d03c1eadc7aed9a31595d737
 TSPI_ACTION_SOURCE_SITE = git@gitee.com:lzp1733149755/tspi_action_source.git
 TSPI_ACTION_SOURCE_SITE_METHOD = git
 TSPI_ACTION_SOURCE_LICENSE = Proprietary
