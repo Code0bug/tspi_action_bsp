@@ -37,7 +37,7 @@ SDK_DIR=/path/to/linux_sdk ./scripts/apply.sh
 
 `SDK_DIR` 用于指定打补丁的目标。
 
-### 编译
+### 系统编译
 
 首次构建前，在 [tspi_action_source.mk](buildroot/external/package/tspi_action_source/tspi_action_source.mk) 中确认 `TSPI_ACTION_SOURCE_VERSION` 对应要打包的应用提交，并确认构建机能通过 SSH 访问配置中的源码仓库。后续相机应用若有源码修改，push 到远程后，可以直接修改 `TSPI_ACTION_SOURCE_VERSION` 为最新的提交 ID，这样执行 `./build.sh rootfs` 时 buildroot 会拉取指定提交的源码进行编译安装。
 
@@ -71,6 +71,15 @@ export RK_ROOTFS_SYSTEM=buildroot
 # 烧录 userdata.img 会覆盖板上的 /userdata（包括照片和录像）。
 # 日常只更新系统时，可以跳过 userdata.img。
 ./build.sh firmware
+```
+
+### 单独编译内核模块
+
+从 SDK 的上一级目录执行。以下以 `my_icm42688p` 为例，编译目标由该目录的 `Makefile` 决定。
+
+```bash
+cd linux_sdk/kernel
+make ARCH=arm64 -C . M=./drivers/iio/imu/my_icm42688p/
 ```
 
 ### 单独重编相机应用包
