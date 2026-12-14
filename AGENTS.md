@@ -52,6 +52,9 @@ SDK_DIR=/path/to/linux_sdk ./scripts/apply.sh
 ```bash
 export RK_ROOTFS_SYSTEM=buildroot
 ./build.sh all && ./build.sh firmware
+# 固件打包 生成镜像 update.img
+./mkfirmware.sh
+./build.sh updateimg
 ```
 
 **增量编译**

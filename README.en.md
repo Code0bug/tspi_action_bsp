@@ -46,6 +46,9 @@ Select `BoardConfig-rk3566-tspi-v10.mk`, then build and package the system image
 ```bash
 export RK_ROOTFS_SYSTEM=buildroot
 ./build.sh all && ./build.sh firmware
+# generate update.img
+./mkfirmware.sh
+./build.sh updateimg
 ```
 
 ### 3. Flash the Taishan Pi
