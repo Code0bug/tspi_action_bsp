@@ -1,0 +1,31 @@
+From bb076059dfc91bc3d85a6fd3c428e7edd34b25f8 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=88=91=E7=9A=84=E4=BB=A3=E7=A0=81=E6=B2=A1=E9=97=AE?=
+ =?UTF-8?q?=E9=A2=98?= <1733149755@qq.com>
+Date: Mon, 14 Dec 2026 20:49:53 +0800
+Subject: [PATCH] =?UTF-8?q?disable=20=E7=94=A8=E6=88=B7=E4=B8=89=E8=89=B2?=
+ =?UTF-8?q?=E7=81=AF?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+启动速度优化，kernel 空间耗时减少 200ms
+---
+ arch/arm64/boot/dts/rockchip/tspi-rk3566-user-v10-linux.dts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/rockchip/tspi-rk3566-user-v10-linux.dts b/arch/arm64/boot/dts/rockchip/tspi-rk3566-user-v10-linux.dts
+index 4db08bd5156f..ec5d526350ff 100644
+--- a/arch/arm64/boot/dts/rockchip/tspi-rk3566-user-v10-linux.dts
++++ b/arch/arm64/boot/dts/rockchip/tspi-rk3566-user-v10-linux.dts
+@@ -151,7 +151,7 @@
+ 
+ //用户三色灯
+ &leds {
+-	status = "okay";
++	status = "disabled";
+ };
+ 
+ //耳机插入检测，不使用扩展板情况需关闭，否则默认会检测到耳机插入
+-- 
+2.25.1
+

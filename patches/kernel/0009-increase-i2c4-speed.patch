@@ -1,0 +1,31 @@
+From 1a5e76d12e0c8ec75c9afd736f4e535d4b222efd Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=88=91=E7=9A=84=E4=BB=A3=E7=A0=81=E6=B2=A1=E9=97=AE?=
+ =?UTF-8?q?=E9=A2=98?= <1733149755@qq.com>
+Date: Mon, 14 Dec 2026 21:19:46 +0800
+Subject: [PATCH] =?UTF-8?q?=E6=8F=90=E9=AB=98=20i2c4=20=E9=80=9F=E7=8E=87?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+启动速度优化，i2c4 从 100kHz 配置为 400kHz，ov8858 驱动耗时减少 179.6 ms
+---
+ arch/arm64/boot/dts/rockchip/tspi-rk3566-csi-ov8858.dtsi | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/rockchip/tspi-rk3566-csi-ov8858.dtsi b/arch/arm64/boot/dts/rockchip/tspi-rk3566-csi-ov8858.dtsi
+index de23f49d5104..f9610433ec3f 100644
+--- a/arch/arm64/boot/dts/rockchip/tspi-rk3566-csi-ov8858.dtsi
++++ b/arch/arm64/boot/dts/rockchip/tspi-rk3566-csi-ov8858.dtsi
+@@ -224,7 +224,8 @@
+ &i2c4 {
+ 	/* i2c4 sda conflict with camera pwdn */
+ 	status = "okay";
+-
++	clock-frequency = <400000>;
++	
+ 	/* 自动聚焦马达 */
+     dw9714: dw9714@0c {
+         compatible = "dongwoon,dw9714";
+-- 
+2.25.1
+
