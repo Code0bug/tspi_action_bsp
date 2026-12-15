@@ -1,0 +1,41 @@
+From c242c9e0c714a5f991ab3f779e76d93f6ebcb53a Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=88=91=E7=9A=84=E4=BB=A3=E7=A0=81=E6=B2=A1=E9=97=AE?=
+ =?UTF-8?q?=E9=A2=98?= <1733149755@qq.com>
+Date: Tue, 15 Dec 2026 20:03:37 +0800
+Subject: [PATCH 12/12] disable USB OHCI
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+usb_host0_ohci 驱动加载耗时约 117ms，该驱动主要
+负责 USB 1.0/1.1 的低速和全速设备，例如部分键盘、鼠标
+或其他低速 USB 外设。
+
+运动相机无需该接口，因此可以直接 disable。
+---
+ .../boot/dts/rockchip/tspi-rk3566-user-v10-linux.dts  | 11 ++++++++++-
+ 1 file changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/rockchip/tspi-rk3566-user-v10-linux.dts b/arch/arm64/boot/dts/rockchip/tspi-rk3566-user-v10-linux.dts
+index ec5d526350ff..47d32d2cda51 100644
+--- a/arch/arm64/boot/dts/rockchip/tspi-rk3566-user-v10-linux.dts
++++ b/arch/arm64/boot/dts/rockchip/tspi-rk3566-user-v10-linux.dts
+@@ -319,4 +319,13 @@
+ 			<0xf6	KEY_9>,
+ 			<0xe6	KEY_0>;
+ 	};
+-};
+\ No newline at end of file
++};
++
++/* Disable USB 1.0/1.1 host controllers. */
++&usb_host0_ohci {
++	status = "disabled";
++};
++
++&usb_host1_ohci {
++	status = "disabled";
++};
+-- 
+2.25.1
+

@@ -1,0 +1,31 @@
+From f05725f5e54eb6d34fa53cf09b1e9e46c7546708 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=88=91=E7=9A=84=E4=BB=A3=E7=A0=81=E6=B2=A1=E9=97=AE?=
+ =?UTF-8?q?=E9=A2=98?= <1733149755@qq.com>
+Date: Tue, 15 Dec 2026 15:29:26 +0800
+Subject: [PATCH 10/12] =?UTF-8?q?=E5=88=A0=E9=99=A4=20icm42688p=20?=
+ =?UTF-8?q?=E4=B8=AD=E7=9A=84=E5=88=9D=E5=A7=8B=E5=8C=96=2060ms=20?=
+ =?UTF-8?q?=E7=AD=89=E5=BE=85?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ drivers/iio/imu/my_icm42688p/icm42688p_iio.c | 2 --
+ 1 file changed, 2 deletions(-)
+
+diff --git a/drivers/iio/imu/my_icm42688p/icm42688p_iio.c b/drivers/iio/imu/my_icm42688p/icm42688p_iio.c
+index c354008c3297..438f32a0a5e2 100644
+--- a/drivers/iio/imu/my_icm42688p/icm42688p_iio.c
++++ b/drivers/iio/imu/my_icm42688p/icm42688p_iio.c
+@@ -224,8 +224,6 @@ static int icm42688p_reginit(struct device *dev, struct regmap *regmap)
+ 	if (ret)
+ 		return ret;
+ 
+-	/* Let the gyroscope settle before userspace can request samples. */
+-	msleep(60);
+ 	return 0;
+ }
+ 
+-- 
+2.25.1
+

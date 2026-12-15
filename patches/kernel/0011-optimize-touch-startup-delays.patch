@@ -1,0 +1,64 @@
+From cdac415f7ceedc09e54c66d0442b88cc47fde124 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=88=91=E7=9A=84=E4=BB=A3=E7=A0=81=E6=B2=A1=E9=97=AE?=
+ =?UTF-8?q?=E9=A2=98?= <1733149755@qq.com>
+Date: Tue, 15 Dec 2026 16:04:41 +0800
+Subject: [PATCH 11/12] =?UTF-8?q?=E4=BC=98=E5=8C=96=E8=A7=A6=E6=91=B8?=
+ =?UTF-8?q?=E9=A9=B1=E5=8A=A8=E4=B8=AD=E7=9A=84=E7=AD=89=E5=BE=85=E5=BB=B6?=
+ =?UTF-8?q?=E6=97=B6?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+触摸驱动耗时从 198.9 ms 减少至约 72 ms，减少了约 127 ms
+- 删除第二次固件读取中的复位
+- 删除 probe 中的第二次复位
+- 减少 probe 中第一次复位释放后的等待时间
+---
+ drivers/input/touchscreen/hynitron/hynitron_core.c | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/input/touchscreen/hynitron/hynitron_core.c b/drivers/input/touchscreen/hynitron/hynitron_core.c
+index 9c475fb04a59..ee26eb79b4ef 100755
+--- a/drivers/input/touchscreen/hynitron/hynitron_core.c
++++ b/drivers/input/touchscreen/hynitron/hynitron_core.c
+@@ -1186,14 +1186,17 @@ static void cst8xx_touch_report(struct work_struct *work)
+ }
+ int hyn_update_firmware_init(struct i2c_client *client)
+ {
+-	int ret=-1;
++	int ret __maybe_unused = -1;
+ 	unsigned char scan_id;
+ 	
+ 	HYN_FUNC_ENTER();
++	/* 在 probe 中已经读取过一次固件信息，这里重复会增加驱动耗时 */
++	/*
+ 	ret=hyn_firmware_info(client);
+ 	if(ret<0){
+ 		HYN_ERROR("hyn_firmware_info failed.\n");
+ 	}
++	*/
+ 
+ 	for(scan_id=0;scan_id<ARRAY_SIZE(hynitron_chip_type_grp);scan_id++){
+ 		if(hyn_ts_data->config_chip_type == hynitron_chip_type_grp[scan_id].chip_type){
+@@ -1910,7 +1913,7 @@ static int hyn_probe(struct i2c_client *client, const struct i2c_device_id *id)
+ 	}	
+ 	hyn_ts_data_init(client); 
+ 	
+-	mdelay(60);
++	mdelay(20);
+ 	
+ 	ret=hyn_firmware_info(client);
+ 	if(ret<0){
+@@ -1991,7 +1994,8 @@ static int hyn_probe(struct i2c_client *client, const struct i2c_device_id *id)
+   		tp_register_fb(&ts_data->tp);
+ #endif
+ 
+-    hyn_reset_proc(40);
++	/* 前面已经执行过 reset，去掉重复的复位以减少驱动耗时 */
++    /* hyn_reset_proc(40); */
+     hyn_irq_enable();
+ 
+     HYN_DEBUG("Touch Panel Device Probe %s!", (ret < 0) ? "FAIL" : "PASS");
+-- 
+2.25.1
+
