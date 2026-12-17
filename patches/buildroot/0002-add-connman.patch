@@ -1,0 +1,29 @@
+From 7e07e7a479f9efd9a378db1919c66018bc7b8580 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=88=91=E7=9A=84=E4=BB=A3=E7=A0=81=E6=B2=A1=E9=97=AE?=
+ =?UTF-8?q?=E9=A2=98?= <1733149755@qq.com>
+Date: Thu, 17 Dec 2026 20:52:22 +0800
+Subject: [PATCH] =?UTF-8?q?=E6=B7=BB=E5=8A=A0=20ConnMan=20=E7=94=A8?=
+ =?UTF-8?q?=E6=9D=A5=E7=AE=A1=E7=90=86=E7=BD=91=E7=BB=9C?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ configs/rockchip_rk3566_defconfig | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/configs/rockchip_rk3566_defconfig b/configs/rockchip_rk3566_defconfig
+index c4cf3492..d27670e8 100755
+--- a/configs/rockchip_rk3566_defconfig
++++ b/configs/rockchip_rk3566_defconfig
+@@ -48,3 +48,7 @@ BR2_PACKAGE_OPENSSH=y
+ BR2_PACKAGE_ROCKIT=y
+ BR2_PACKAGE_TSPI_ACTION_SOURCE=y
+ BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_TSPI_ACTION_PATH)/board/tspi/fs-overlay"
++BR2_PACKAGE_CONNMAN=y
++BR2_PACKAGE_CONNMAN_WIFI=y
++BR2_PACKAGE_CONNMAN_CLIENT=y
++# BR2_PACKAGE_DHCPCD is not set
+-- 
+2.25.1
+
