@@ -1,5 +1,5 @@
 #!/bin/bash
-# Ensure kernel / device/rockchip / buildroot are at VERSION
+# Ensure SDK repositories are at VERSION
 # baselines, then replay BSP patches. Resets these repos if they are not on baseline.
 set -euo pipefail
 
@@ -42,6 +42,8 @@ version_get() {
 kernel_base=$(version_get kernel_base)
 device_base=$(version_get device_base)
 buildroot_base=$(version_get buildroot_base)
+uboot_base=$(version_get uboot_base)
+tools_base=$(version_get tools_base)
 kernel_version=$(version_get kernel_version)
 
 read_kernel_version() {
@@ -98,7 +100,7 @@ print_repo_baseline() {
 	echo "    VERSION   : $key"
 }
 
-# One prompt for kernel / device / buildroot before any reset.
+# One prompt for all repositories before any reset.
 remind_baselines() {
 	local ver
 	ver=$(read_kernel_version)
@@ -110,10 +112,12 @@ remind_baselines() {
 	print_repo_baseline "kernel" "$kernel_head" "$kernel_base_full" "kernel_base=$kernel_base"
 	print_repo_baseline "device/rockchip" "$device_head" "$device_base_full" "device_base=$device_base"
 	print_repo_baseline "buildroot" "$buildroot_head" "$buildroot_base_full" "buildroot_base=$buildroot_base"
+	print_repo_baseline "u-boot" "$uboot_head" "$uboot_base_full" "uboot_base=$uboot_base"
+	print_repo_baseline "tools" "$tools_head" "$tools_base_full" "tools_base=$tools_base"
 	echo
 	echo "请先检查:"
 	echo "  1. 当前内核版本是不是 ${kernel_version}（Makefile 读到: $ver）"
-	echo "  2. kernel、device/rockchip、buildroot 是不是都位于 VERSION 的基线"
+	echo "  2. 所有 SDK 子仓库是不是都位于 VERSION 的基线"
 	echo
 	if [ "$ver" != "$kernel_version" ]; then
 		echo "注意: Makefile 版本是 $ver，不是 ${kernel_version}。"
@@ -165,12 +169,14 @@ apply_series() {
 
 echo "BSP: $BSP_DIR"
 echo "SDK: $SDK_DIR"
-echo "baselines: kernel=$kernel_base device=$device_base buildroot=$buildroot_base"
+echo "baselines: kernel=$kernel_base device=$device_base buildroot=$buildroot_base u-boot=$uboot_base tools=$tools_base"
 echo
 
 prepare_repo "$SDK_DIR/kernel" "$kernel_base"
 prepare_repo "$SDK_DIR/device/rockchip" "$device_base"
 prepare_repo "$SDK_DIR/buildroot" "$buildroot_base"
+prepare_repo "$SDK_DIR/u-boot" "$uboot_base"
+prepare_repo "$SDK_DIR/tools" "$tools_base"
 
 kernel_head=$(git -C "$SDK_DIR/kernel" rev-parse HEAD)
 kernel_base_full=$(git -C "$SDK_DIR/kernel" rev-parse "$kernel_base^{commit}")
@@ -178,18 +184,28 @@ device_head=$(git -C "$SDK_DIR/device/rockchip" rev-parse HEAD)
 device_base_full=$(git -C "$SDK_DIR/device/rockchip" rev-parse "$device_base^{commit}")
 buildroot_head=$(git -C "$SDK_DIR/buildroot" rev-parse HEAD)
 buildroot_base_full=$(git -C "$SDK_DIR/buildroot" rev-parse "$buildroot_base^{commit}")
+uboot_head=$(git -C "$SDK_DIR/u-boot" rev-parse HEAD)
+uboot_base_full=$(git -C "$SDK_DIR/u-boot" rev-parse "$uboot_base^{commit}")
+tools_head=$(git -C "$SDK_DIR/tools" rev-parse HEAD)
+tools_base_full=$(git -C "$SDK_DIR/tools" rev-parse "$tools_base^{commit}")
 
 if [ "$kernel_head" != "$kernel_base_full" ] \
 	|| [ "$device_head" != "$device_base_full" ] \
-	|| [ "$buildroot_head" != "$buildroot_base_full" ]; then
+	|| [ "$buildroot_head" != "$buildroot_base_full" ] \
+	|| [ "$uboot_head" != "$uboot_base_full" ] \
+	|| [ "$tools_head" != "$tools_base_full" ]; then
 	remind_baselines
 fi
 
 reset_to_baseline "$SDK_DIR/kernel" "$kernel_head" "$kernel_base_full"
 reset_to_baseline "$SDK_DIR/device/rockchip" "$device_head" "$device_base_full"
 reset_to_baseline "$SDK_DIR/buildroot" "$buildroot_head" "$buildroot_base_full"
+reset_to_baseline "$SDK_DIR/u-boot" "$uboot_head" "$uboot_base_full"
+reset_to_baseline "$SDK_DIR/tools" "$tools_head" "$tools_base_full"
 echo
 
 apply_series "$SDK_DIR/kernel" "$BSP_DIR/patches/kernel"
 apply_series "$SDK_DIR/device/rockchip" "$BSP_DIR/patches/device/rockchip"
 apply_series "$SDK_DIR/buildroot" "$BSP_DIR/patches/buildroot"
+apply_series "$SDK_DIR/u-boot" "$BSP_DIR/patches/u-boot"
+apply_series "$SDK_DIR/tools" "$BSP_DIR/patches/tools"

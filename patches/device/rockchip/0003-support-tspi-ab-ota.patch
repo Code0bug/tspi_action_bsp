@@ -1,0 +1,60 @@
+From 22f87d2837f063fdaa350dd4abc2101e7a1c2a1d Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=88=91=E7=9A=84=E4=BB=A3=E7=A0=81=E6=B2=A1=E9=97=AE?=
+ =?UTF-8?q?=E9=A2=98?= <1733149755@qq.com>
+Date: Fri, 18 Dec 2026 22:19:28 +0800
+Subject: [PATCH] =?UTF-8?q?feat:=20=E9=80=82=E9=85=8D=E6=B3=B0=E5=B1=B1?=
+ =?UTF-8?q?=E6=B4=BE=20A/B=20OTA=20=E5=88=86=E5=8C=BA=E5=8F=8A=E6=9D=BF?=
+ =?UTF-8?q?=E7=BA=A7=E9=85=8D=E7=BD=AE?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ rk356x/BoardConfig-rk3566-tspi-v10.mk | 8 ++++++--
+ rk356x/parameter-buildroot-fit.txt    | 5 +++--
+ 2 files changed, 9 insertions(+), 4 deletions(-)
+
+diff --git a/rk356x/BoardConfig-rk3566-tspi-v10.mk b/rk356x/BoardConfig-rk3566-tspi-v10.mk
+index 72959a0..5566416 100755
+--- a/rk356x/BoardConfig-rk3566-tspi-v10.mk
++++ b/rk356x/BoardConfig-rk3566-tspi-v10.mk
+@@ -25,7 +25,7 @@ export RK_CFG_BUILDROOT=rockchip_rk3566
+ # BR2_EXTERNAL: tspi_action_bsp overlay + packages
+ export BR2_EXTERNAL=$TOP_DIR/tspi_action_bsp/buildroot/external
+ # Recovery config
+-export RK_CFG_RECOVERY=rockchip_rk356x_recovery
++export RK_CFG_RECOVERY=
+ # Recovery image format type: fit(flattened image tree)
+ export RK_RECOVERY_FIT_ITS=boot4recovery.its
+ # ramboot config
+@@ -57,8 +57,12 @@ export RK_OEM_DIR=oem_normal
+ #userdata config
+ export RK_USERDATA_DIR=userdata_normal
+ #misc image
+-export RK_MISC=wipe_all-misc.img
++export RK_MISC=blank-misc.img
+ #choose enable distro module
+ export RK_DISTRO_MODULE=
+ # Define pre-build script for this board
+ export RK_BOARD_PRE_BUILD_SCRIPT=app-build.sh
++# A/B factory firmware
++export RK_PACKAGE_FILE_AB=rk3566-package-file-ab
++# A/B OTA firmware
++export RK_PACKAGE_FILE_OTA=rk3566-package-file-ota
+diff --git a/rk356x/parameter-buildroot-fit.txt b/rk356x/parameter-buildroot-fit.txt
+index 4defd4d..10bdd49 100644
+--- a/rk356x/parameter-buildroot-fit.txt
++++ b/rk356x/parameter-buildroot-fit.txt
+@@ -8,5 +8,6 @@ MACHINE: 0xffffffff
+ CHECK_MASK: 0x80
+ PWR_HLD: 0,0,A,0,1
+ TYPE: GPT
+-CMDLINE: mtdparts=rk29xxnand:0x00002000@0x00004000(uboot),0x00002000@0x00006000(misc),0x00020000@0x00008000(boot),0x00020000@0x00028000(recovery),0x00010000@0x00048000(backup),0x00c00000@0x00058000(rootfs),0x00040000@0x00c58000(oem),-@0x00c98000(userdata:grow)
+-uuid:rootfs=614e0000-0000-4b53-8000-1d28000054a9
++CMDLINE: mtdparts=rk29xxnand:0x00002000@0x00004000(uboot),0x00002000@0x00006000(misc),0x00020000@0x00008000(boot_a),0x00020000@0x00028000(boot_b),0x00010000@0x00048000(backup),0x00400000@0x00058000(system_a),0x00400000@0x00458000(system_b),0x00040000@0x00858000(oem),-@0x00898000(userdata:grow)
++uuid:system_a=614e0000-0000-4b53-8000-1d28000054a9
++uuid:system_b=614e0001-0000-4b53-8000-1d28000054a9
+\ No newline at end of file
+-- 
+2.25.1
+
