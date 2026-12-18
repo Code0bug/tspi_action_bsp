@@ -52,8 +52,7 @@ SDK_DIR=/path/to/linux_sdk ./scripts/apply.sh
 ```bash
 export RK_ROOTFS_SYSTEM=buildroot
 ./build.sh all && ./build.sh firmware
-# 固件打包 生成镜像 update.img
-./mkfirmware.sh
+# 固件打包
 ./build.sh updateimg
 ```
 
@@ -64,15 +63,16 @@ export RK_ROOTFS_SYSTEM=buildroot
 增量构建时，先确认 `device/rockchip/.BoardConfig.mk` 指向 `rk356x/BoardConfig-rk3566-tspi-v10.mk`，再按改动范围从 SDK 根目录运行对应命令。
 
 ```bash
-# 生成 rockdev/boot.img，包含内核、驱动和启动 Logo。
+# 生成 rockdev/boot.img，包含内核、驱动和启动 Logo
 ./build.sh kernel
 
-# 生成根文件系统 rockdev/rootfs.ext4，包含依赖包和相机应用。
+# 生成根文件系统 rockdev/rootfs.ext4，包含依赖包和相机应用
 ./build.sh rootfs
 
-# 生成 rockdev/oem.img 和 rockdev/userdata.img。
-# 烧录 userdata.img 会覆盖板上的 /userdata（包括照片和录像）。
-# 日常只更新系统时，可以跳过 userdata.img。
+# 生成 rockdev/ 下镜像文件（比如 oem.img、userdata.img、boot.img...）
+# 若需要更新 oem.img、userdata.img 可以执行这个
+# 烧录 userdata.img 会覆盖板上的 /userdata（包括照片和录像）
+# 日常只更新系统时，可以跳过 userdata.img
 ./build.sh firmware
 ```
 

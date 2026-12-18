@@ -46,8 +46,7 @@ cd ..
 ```bash
 export RK_ROOTFS_SYSTEM=buildroot
 ./build.sh all && ./build.sh firmware
-# 固件打包 生成镜像 update.img
-./mkfirmware.sh
+# 生成镜像 update.img
 ./build.sh updateimg
 ```
 
