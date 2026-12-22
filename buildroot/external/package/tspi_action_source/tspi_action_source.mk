@@ -19,6 +19,10 @@ TSPI_ACTION_SOURCE_DEPENDENCIES = \
 	alsa-lib \
 	dbus
 
+ifeq ($(BR2_PACKAGE_PERFETTO_SDK),y)
+TSPI_ACTION_SOURCE_DEPENDENCIES += perfetto
+endif
+
 # Upstream is a CMake project. Buildroot's toolchain file already
 # cross-compiles for this output; do not pass cmake/toolchains/rk3566-buildroot.cmake.
 # Install layout follows the project: /usr/bin/camera-ui, /usr/bin/media-service,

@@ -1,0 +1,31 @@
+config BR2_PACKAGE_PERFETTO
+	bool
+	default y if BR2_PACKAGE_PERFETTO_SDK || BR2_PACKAGE_PERFETTO_TOOLS
+
+menu "Perfetto"
+	depends on BR2_INSTALL_LIBSTDCPP
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	depends on BR2_TOOLCHAIN_GCC_AT_LEAST_9
+	depends on BR2_USE_MMU
+
+config BR2_PACKAGE_PERFETTO_SDK
+	bool "Perfetto C++ SDK"
+	depends on !BR2_STATIC_LIBS
+	help
+	  Build the Perfetto C++ SDK as a shared library. Install the
+	  SDK in staging and libperfetto.so on the target.
+
+	  https://perfetto.dev/
+
+config BR2_PACKAGE_PERFETTO_TOOLS
+	bool "Perfetto tracing tools"
+	depends on BR2_aarch64
+	depends on BR2_TOOLCHAIN_USES_GLIBC
+	depends on !BR2_STATIC_LIBS
+	help
+	  Cross-compile and install perfetto, traced and traced_probes.
+	  Start the daemons manually for tracing.
+
+	  https://perfetto.dev/
+
+endmenu

@@ -1,0 +1,22 @@
+Skip test data when building the embedded tracing tools and SDK.
+
+--- a/tools/install-build-deps
++++ b/tools/install-build-deps
+@@ -1014,6 +1014,8 @@
+       help='Some tools are required exclusively when changing the source code (they are not required when just building it, e.g. in CI). Do not install those tools',
+       action='store_true')
+   parser.add_argument(
++      '--no-test-data', help='Do not download test traces', action='store_true')
++  parser.add_argument(
+       '--build-os',
+       default=system().lower(),
+       choices=['windows', 'darwin', 'linux'],
+@@ -1221,7 +1223,7 @@
+         os.symlink(tools_hook_path, git_hook_path)
+ 
+   cur_python_interpreter = sys.executable
+-  test_data_synced = 0 == subprocess.call([
++  test_data_synced = args.no_test_data or 0 == subprocess.call([
+       cur_python_interpreter, TEST_DATA_SCRIPT, 'status', '--quiet',
+       '--ignore-new'
+   ])

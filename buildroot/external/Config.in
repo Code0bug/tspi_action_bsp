@@ -1,3 +1,4 @@
 menu "Tspi Action"
+source "$BR2_EXTERNAL_TSPI_ACTION_PATH/package/perfetto/Config.in"
 source "$BR2_EXTERNAL_TSPI_ACTION_PATH/package/tspi_action_source/Config.in"
 endmenu
