@@ -7,7 +7,7 @@ TSPI_DATA_DIRS="/userdata/imu /userdata/firstFrame /userdata/picture /userdata/v
 
 export TSPI_PREVIEW_SOCK=/run/tspi-action/preview.sock
 export QT_QPA_PLATFORM=tspi
-
+export TSPI_PERFETTO=0 # 是否使能 perfetto
 
 # Create runtime and capture directories used by media-service / camera-ui.
 tspi_action_prepare_dirs() {
