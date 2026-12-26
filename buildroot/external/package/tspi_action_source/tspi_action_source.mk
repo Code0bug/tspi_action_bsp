@@ -11,7 +11,6 @@ TSPI_ACTION_SOURCE_LICENSE = Proprietary
 
 TSPI_ACTION_SOURCE_DEPENDENCIES = \
 	qt5base \
-	opencv4 \
 	ffmpeg \
 	rockchip-rga \
 	rockchip-mpp \

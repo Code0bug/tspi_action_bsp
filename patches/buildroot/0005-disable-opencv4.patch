@@ -1,0 +1,34 @@
+From 3284751da50a187eb35e41a7a09e2fed44dbe40b Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=88=91=E7=9A=84=E4=BB=A3=E7=A0=81=E6=B2=A1=E9=97=AE?=
+ =?UTF-8?q?=E9=A2=98?= <1733149755@qq.com>
+Date: Sat, 26 Dec 2026 19:56:15 +0800
+Subject: [PATCH] =?UTF-8?q?=E5=85=B3=E9=97=AD=20RK3566=20=E7=9A=84=20OpenC?=
+ =?UTF-8?q?V=204=20=E9=85=8D=E7=BD=AE?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ configs/rockchip_rk3566_defconfig | 6 ------
+ 1 file changed, 6 deletions(-)
+
+diff --git a/configs/rockchip_rk3566_defconfig b/configs/rockchip_rk3566_defconfig
+index c546ba44..c637751e 100755
+--- a/configs/rockchip_rk3566_defconfig
++++ b/configs/rockchip_rk3566_defconfig
+@@ -39,12 +39,6 @@ BR2_PACKAGE_QT5BASE_GIF=y
+ BR2_PACKAGE_QT5BASE_JPEG=y
+ BR2_PACKAGE_QT5BASE_PNG=y
+ BR2_PACKAGE_QT5MULTIMEDIA=y
+-BR2_PACKAGE_OPENCV4=y
+-BR2_PACKAGE_OPENCV4_LIB_HIGHGUI=y
+-BR2_PACKAGE_OPENCV4_WITH_QT5=y
+-BR2_PACKAGE_OPENCV4_LIB_VIDEOSTAB=y
+-BR2_PACKAGE_OPENCV4_WITH_JPEG=y
+-BR2_PACKAGE_OPENCV4_WITH_PNG=y
+ BR2_PACKAGE_OPENSSH=y
+ BR2_PACKAGE_ROCKIT=y
+ BR2_PACKAGE_TSPI_ACTION_SOURCE=y
+-- 
+2.25.1
+
