@@ -9,6 +9,7 @@ device_base=b0834021126fd96e37f6031e86ffc0508b9ac099
 device_tag=tspi-v1.0
 uboot_base=da258a0dff9554c63ff375eab6e146aecdcaa06b
 tools_base=37d2355d3e5b38d62ddb33a3ebcd5f95c197024f
+rkaiq_base=ff46530cd4a22c41f8261dec53c3bfa6bfb82c3b
 app_repo=git@gitee.com:lzp1733149755/tspi_action_source.git
 app_branch=master
 sdk_note="泰山派 RK3566 Linux SDK，本机路径 /home/lzp/linux_sdk"

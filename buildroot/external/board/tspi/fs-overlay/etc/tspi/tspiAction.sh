@@ -18,18 +18,17 @@ tspi_action_prepare_dirs() {
 	fi
 }
 
-# Wait until rkaiq_3A_server is running. Returns 1 on timeout (~5s).
+# Wait for RKAIQ initialization (up to ~5s).
 tspi_action_wait_rkaiq() {
 	_i=0
-	while ! pidof rkaiq_3A_server >/dev/null 2>&1; do
-		_i=$((_i + 1))
-		if [ "$_i" -ge 50 ]; then
-			echo "rkaiq_3A_server not running, media-service not started"
+	while [ ! -f /run/rkaiq_3A.ready ]; do
+		if [ "$_i" -ge 250 ]; then
+			echo "rkaiq_3A_server not ready, media-service not started"
 			return 1
 		fi
-		sleep 0.1
+		_i=$((_i + 1))
+		sleep 0.02
 	done
-	sleep 0.1
 	return 0
 }
 

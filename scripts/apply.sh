@@ -44,6 +44,7 @@ device_base=$(version_get device_base)
 buildroot_base=$(version_get buildroot_base)
 uboot_base=$(version_get uboot_base)
 tools_base=$(version_get tools_base)
+rkaiq_base=$(version_get rkaiq_base)
 kernel_version=$(version_get kernel_version)
 
 read_kernel_version() {
@@ -114,6 +115,7 @@ remind_baselines() {
 	print_repo_baseline "buildroot" "$buildroot_head" "$buildroot_base_full" "buildroot_base=$buildroot_base"
 	print_repo_baseline "u-boot" "$uboot_head" "$uboot_base_full" "uboot_base=$uboot_base"
 	print_repo_baseline "tools" "$tools_head" "$tools_base_full" "tools_base=$tools_base"
+	print_repo_baseline "external/camera_engine_rkaiq" "$rkaiq_head" "$rkaiq_base_full" "rkaiq_base=$rkaiq_base"
 	echo
 	echo "请先检查:"
 	echo "  1. 当前内核版本是不是 ${kernel_version}（Makefile 读到: $ver）"
@@ -169,7 +171,7 @@ apply_series() {
 
 echo "BSP: $BSP_DIR"
 echo "SDK: $SDK_DIR"
-echo "baselines: kernel=$kernel_base device=$device_base buildroot=$buildroot_base u-boot=$uboot_base tools=$tools_base"
+echo "baselines: kernel=$kernel_base device=$device_base buildroot=$buildroot_base u-boot=$uboot_base tools=$tools_base external/camera_engine_rkaiq=$rkaiq_base"
 echo
 
 prepare_repo "$SDK_DIR/kernel" "$kernel_base"
@@ -177,6 +179,7 @@ prepare_repo "$SDK_DIR/device/rockchip" "$device_base"
 prepare_repo "$SDK_DIR/buildroot" "$buildroot_base"
 prepare_repo "$SDK_DIR/u-boot" "$uboot_base"
 prepare_repo "$SDK_DIR/tools" "$tools_base"
+prepare_repo "$SDK_DIR/external/camera_engine_rkaiq" "$rkaiq_base"
 
 kernel_head=$(git -C "$SDK_DIR/kernel" rev-parse HEAD)
 kernel_base_full=$(git -C "$SDK_DIR/kernel" rev-parse "$kernel_base^{commit}")
@@ -187,13 +190,16 @@ buildroot_base_full=$(git -C "$SDK_DIR/buildroot" rev-parse "$buildroot_base^{co
 uboot_head=$(git -C "$SDK_DIR/u-boot" rev-parse HEAD)
 uboot_base_full=$(git -C "$SDK_DIR/u-boot" rev-parse "$uboot_base^{commit}")
 tools_head=$(git -C "$SDK_DIR/tools" rev-parse HEAD)
+rkaiq_head=$(git -C "$SDK_DIR/external/camera_engine_rkaiq" rev-parse HEAD)
 tools_base_full=$(git -C "$SDK_DIR/tools" rev-parse "$tools_base^{commit}")
+rkaiq_base_full=$(git -C "$SDK_DIR/external/camera_engine_rkaiq" rev-parse "$rkaiq_base^{commit}")
 
 if [ "$kernel_head" != "$kernel_base_full" ] \
 	|| [ "$device_head" != "$device_base_full" ] \
 	|| [ "$buildroot_head" != "$buildroot_base_full" ] \
 	|| [ "$uboot_head" != "$uboot_base_full" ] \
-	|| [ "$tools_head" != "$tools_base_full" ]; then
+	|| [ "$tools_head" != "$tools_base_full" ] \
+	|| [ "$rkaiq_head" != "$rkaiq_base_full" ]; then
 	remind_baselines
 fi
 
@@ -202,6 +208,7 @@ reset_to_baseline "$SDK_DIR/device/rockchip" "$device_head" "$device_base_full"
 reset_to_baseline "$SDK_DIR/buildroot" "$buildroot_head" "$buildroot_base_full"
 reset_to_baseline "$SDK_DIR/u-boot" "$uboot_head" "$uboot_base_full"
 reset_to_baseline "$SDK_DIR/tools" "$tools_head" "$tools_base_full"
+reset_to_baseline "$SDK_DIR/external/camera_engine_rkaiq" "$rkaiq_head" "$rkaiq_base_full"
 echo
 
 apply_series "$SDK_DIR/kernel" "$BSP_DIR/patches/kernel"
@@ -209,3 +216,4 @@ apply_series "$SDK_DIR/device/rockchip" "$BSP_DIR/patches/device/rockchip"
 apply_series "$SDK_DIR/buildroot" "$BSP_DIR/patches/buildroot"
 apply_series "$SDK_DIR/u-boot" "$BSP_DIR/patches/u-boot"
 apply_series "$SDK_DIR/tools" "$BSP_DIR/patches/tools"
+apply_series "$SDK_DIR/external/camera_engine_rkaiq" "$BSP_DIR/patches/external/camera_engine_rkaiq"

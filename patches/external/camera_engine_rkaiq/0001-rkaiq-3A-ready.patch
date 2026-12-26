@@ -1,0 +1,39 @@
+From 335ae761a8fbae34b009cff9409d37aa0ee6c948 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=88=91=E7=9A=84=E4=BB=A3=E7=A0=81=E6=B2=A1=E9=97=AE?=
+ =?UTF-8?q?=E9=A2=98?= <1733149755@qq.com>
+Date: Sat, 26 Dec 2026 20:36:43 +0800
+Subject: [PATCH] rkaiq_3A_server: signal readiness after engine initialization
+
+Create /run/rkaiq_3A.ready before waiting for STREAM_START so the camera application can start as soon as the engine is prepared.
+---
+ rkaiq_3A_server/rkaiq_3A_server.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/rkaiq_3A_server/rkaiq_3A_server.cpp b/rkaiq_3A_server/rkaiq_3A_server.cpp
+index 609c5f0..a97cc8f 100644
+--- a/rkaiq_3A_server/rkaiq_3A_server.cpp
++++ b/rkaiq_3A_server/rkaiq_3A_server.cpp
+@@ -31,6 +31,7 @@
+ #define MAX_MEDIA_NODES                           5
+ 
+ #define IQ_PATH "/etc/iqfiles/"
++#define READY_PATH "/run/rkaiq_3A.ready"
+ 
+ static int silent = 0;
+ static int width = 2688;
+@@ -287,6 +288,12 @@ void *engine_thread(void *arg)
+     subscrible_stream_event(media_info, isp_fd, true);
+     init_engine(media_info);
+ 
++    int ready_fd = creat(READY_PATH, 0644);
++    if (ready_fd >= 0)
++        close(ready_fd);
++    else
++        ERR("create %s failed: %s\n", READY_PATH, strerror(errno));
++
+     for (;;) {
+         DBG("%s: wait stream start event...\n", media_info->mdev_path);
+         wait_stream_event(isp_fd, CIFISP_V4L2_EVENT_STREAM_START, -1);
+-- 
+2.25.1
+
